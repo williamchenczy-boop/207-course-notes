@@ -3,23 +3,6 @@ skinparam dpi 150
 skinparam classAttributeIconSize 0
 hide empty members
 
-' Your task (Chapter 8, Question 1): draw the UML class diagram for the library
-' specification — items, books, DVDs, reference-only items, members, librarians,
-' and holds.
-'
-' Define each type as a box, then connect them with the right arrows. One box
-' (Item) is filled in as an example — decide on the rest yourself. There is more
-' than one defensible answer.
-'
-' PlantUML cheat-sheet:
-'   interface Name { + method() : Type }
-'   abstract class Name { # field : Type }
-'   class Name { - field : Type }
-'   Parent    <|-- Child    ' generalization: Child extends Parent
-'   Interface <|.. Class    ' realization:    Class implements Interface
-' (Putting the parent/interface on the LEFT of the arrow keeps it on top, which
-'  is the convention used in these notes.)
-
 abstract class Item {
   - title : String
   - catalogueNumber : String
@@ -27,19 +10,79 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+class Book {
+  + getLoanPeriodDays() : int
+}
+class DVD {
+  + getLoanPeriodDays() : int
+}
+class ReferenceOnlyItem
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+Item <|-- Book
+Item <|-- DVD
+Item <|-- ReferenceOnlyItem
+Borrowable <|.. Book
+Borrowable <|.. DVD
+note bottom of Book : Loan period = 21 days
+note bottom of DVD : Loan period = 7 days
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class Member {
+  - memberNumber : String
+  - lateFeeInCents : int
+  + getMemberNumber() : String
+  + clearLateFee() : void
+}
 
-' TODO: add the arrows between all of your types.
+class Librarian {
+  + addItem(library : Library, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
 
+class Library {
+  + logIn(memberNumber : String) : Member
+  + findItem(catalogueNumber : String) : Item
+  + addItem(item : Item) : void
+  + borrow(member : Member, item : Borrowable, today : LocalDate) : Loan
+  + isOnLoan(item : Borrowable) : boolean
+  + placeHold(member : Member, item : Borrowable) : Hold
+}
+
+class Loan {
+  - dueDate : LocalDate
+}
+
+class Hold {
+  - placedAt : Instant
+}
+
+Library "1" -- "0..*" Item : catalogue
+Library "1" -- "0..*" Member : registered members
+Library "1" -- "0..*" Loan : active loans
+Library "1" -- "0..*" Hold : pending holds
+Librarian ..> Library : adds items
+Librarian ..> Member : waives fee
+Member "1" -- "0..*" Loan : borrower
+Borrowable "1" -- "0..1" Loan : loaned item
+Member "1" -- "0..*" Hold : requested by
+Borrowable "1" -- "0..*" Hold : requested item
+
+' The catalogue is the library's collection of items, identified by unique
+' catalogue numbers. Titles, numbers, fees and loan periods are values.
+' The two lending item types supply a period. Library implements the borrowing
+' process once, deriving the due date from today and the item's period.
+' ReferenceOnlyItem does not offer Borrowable, so it cannot enter that process.
+' Member and Librarian have different responsibilities; nothing in this
+' specification requires them to share an identifier or log-in procedure.
+
+' Hold scenario: Library.logIn identifies the member, and Library.findItem
+' locates the item. For a borrowable item, Library.placeHold calls isOnLoan.
+' If there is no active loan, it refuses the request without recording a hold.
+' Otherwise, it creates and stores a Hold linking that member and that item.
+' Tracking open loans in Library keeps one record of lending and due dates.
+' The item could store its current loan instead, making a lookup on that item
+' immediate, but a library-wide list would then need to inspect the items.
 @enduml
