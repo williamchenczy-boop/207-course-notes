@@ -1,4 +1,5 @@
-import java.awt.FlowLayout;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -9,12 +10,9 @@ import javax.swing.SwingUtilities;
 /**
  * Exercise (Chapter 4: GUIs with Swing) — matching a layout.
  *
- * Press ▶ on {@code main} to open the window. Right now every component is
- * crammed into a single row. Rearrange the components in {@link #buildForm()} —
- * using nested panels and layout managers (see 4.2) — so the window matches the
- * target screenshot in the notes: the two labelled text fields stacked
- * vertically, with the "Submit" and "Cancel" buttons centred in a row beneath
- * them.
+ * Press ▶ on {@code main} to open the window. The two labelled text fields
+ * are stacked vertically, with the "Submit" and "Cancel" buttons centred in
+ * a row beneath them.
  *
  * There is no automated test for this exercise: you check it by running it and
  * comparing with the picture. See "4.5 Testing UI code" for why UI layout is
@@ -26,20 +24,32 @@ import javax.swing.SwingUtilities;
 public class RegistrationForm {
 
   /**
-   * Builds the form panel. Change the layout here — the components you need are
-   * all present, but they are arranged in a single row rather than stacked.
+   * Builds the form with its two field rows and its button row.
    *
    * @return the form's root panel
    */
   public static JPanel buildForm() {
-    JPanel panel = new JPanel(new FlowLayout());
-    panel.add(new JLabel("First name:"));
-    panel.add(new JTextField(12));
-    panel.add(new JLabel("Last name:"));
-    panel.add(new JTextField(12));
-    panel.add(new JButton("Submit"));
-    panel.add(new JButton("Cancel"));
+    JPanel panel = new JPanel();
+    panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+    panel.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+    panel.add(nameRow("First name:"));
+    panel.add(nameRow("Last name:"));
+
+    JPanel buttons = new JPanel();
+    buttons.add(new JButton("Submit"));
+    buttons.add(new JButton("Cancel"));
+    panel.add(buttons);
     return panel;
+  }
+
+  private static JPanel nameRow(String labelText) {
+    JPanel row = new JPanel();
+    JLabel label = new JLabel(labelText);
+    JTextField field = new JTextField(12);
+    label.setLabelFor(field);
+    row.add(label);
+    row.add(field);
+    return row;
   }
 
   /** Shows the form in a window so you can compare it with the target picture. */
